@@ -89,21 +89,62 @@ export function radialGlow(ctx, cx, cy, radius, color, alpha) {
 
 /** Word-wrap `text` to `maxWidth` at the current font; returns line array. */
 export function wrapLines(ctx, text, maxWidth) {
-  const words = String(text).split(/\s+/);
+  const fits = (s) => ctx.measureText(s).width <= maxWidth;
   const lines = [];
   let line = '';
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) {
+  const add = (piece, joiner) => {
+    const test = line ? `${line}${joiner}${piece}` : piece;
+    if (line && !fits(test)) {
       lines.push(line);
-      line = w;
+      line = piece;
     } else {
       line = test;
     }
+  };
+  for (const word of String(text).split(/\s+/)) {
+    if (!UNSPACED.test(word)) {
+      add(word, ' ');
+      continue;
+    }
+    // Written without spaces: a line ends after a clause where it can, else between words.
+    clauses(word).forEach((clause, i) => {
+      const parts = fits(clause) ? [clause] : unspacedWords(clause);
+      parts.forEach((part, j) => add(part, i + j === 0 ? ' ' : ''));
+    });
   }
   if (line) lines.push(line);
   return lines;
 }
+
+// Kana and Han, the scripts written without spaces between words (Korean has them).
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff]/;
+const CLOSING = /^[、。，．！？：；）」』】》…ーぁぃぅぇぉっゃゅょァィゥェォッャュョ]/;
+const OPENING = /[（「『【《]$/;
+
+const clauses = (s) => s.match(/[^、。，！？；]*[、。，！？；]+[）」』】》]*|[^、。，！？；]+$/g) ?? [s];
+
+/** The words of a run with no spaces, a closing mark kept with the word before it and an opening one with the next. */
+function unspacedWords(s) {
+  const out = [];
+  for (const { segment } of new Intl.Segmenter(captionLocale ?? 'ja', { granularity: 'word' }).segment(s)) {
+    if (out.length && (CLOSING.test(segment) || OPENING.test(out.at(-1)))) out[out.length - 1] += segment;
+    else out.push(segment);
+  }
+  return out;
+}
+
+/**
+ * The size at which a one-line bold headline fits `maxWidth`: `size` where it does already, else smaller. `padding` is
+ * what stands beside the words and shrinks with them (a pill's two ends), as a multiple of the size.
+ */
+export function fitTitle(ctx, text, size, maxWidth, padding = 0) {
+  ctx.font = font(size, 'bold');
+  const width = ctx.measureText(text).width + padding * size;
+  return width <= maxWidth ? size : Math.floor((size * maxWidth) / width);
+}
+
+/** How much of the picture's width a one-line headline may take. */
+export const TITLE_WIDTH = 0.92;
 
 /** Typeset a centred caption block (bold title + optional lighter subtitle). Returns height drawn. */
 export function drawCaption(ctx, { title, subtitle, centerX, top, maxWidth, titleSize, subSize, titleColor, subColor }) {

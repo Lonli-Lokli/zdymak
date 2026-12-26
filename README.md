@@ -1139,6 +1139,10 @@ zdymak screenshots                 # base set + every configured locale
 zdymak screenshots --locale de,fr  # just those two (an unconfigured locale is an error, not a no-op)
 ```
 
+The locale also picks the fonts behind your brand face and how a line wraps: simplified and traditional Chinese are drawn
+with Chinese fonts, Japanese with a Japanese one, and both wrap at a clause or a word though they have no spaces. A
+headline too long for the picture is set smaller until it fits.
+
 The base (source-language) set stays where it always was; each locale lands in `<out>/<locale>/<target>/`,
 same filenames, ready to drop into that locale's store listing. Rules worth knowing:
 

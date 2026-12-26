@@ -30,7 +30,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createCanvas } from '@napi-rs/canvas';
-import { font, hexA, roundRectPath, fillVerticalGradient, radialGlow, wrapLines } from './canvas.mjs';
+import { font, hexA, roundRectPath, fillVerticalGradient, radialGlow, wrapLines, fitTitle, TITLE_WIDTH } from './canvas.mjs';
 import { h264Level } from './encode.mjs';
 
 // The reel matte defaults to LIGHT — consistent with the light store screenshots (a dark matte behind
@@ -184,7 +184,8 @@ function captionPng(W, H, caption, th, capCenterY) {
   const ctx = c.getContext('2d');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const titleSize = Math.round(Math.min(W, H * 0.9) * (th.headlineScale ?? 0.062)); // bolder headline (top listings go big)
+  const fullSize = Math.round(Math.min(W, H * 0.9) * (th.headlineScale ?? 0.062)); // bolder headline (top listings go big)
+  const titleSize = caption.title ? fitTitle(ctx, caption.title, fullSize, W * TITLE_WIDTH, th.label ? 1.4 : 0) : fullSize;
   const subSize = Math.round(Math.min(W, H * 0.9) * 0.033);
   const cx = W / 2;
   let y = capCenterY;
@@ -207,7 +208,7 @@ function captionPng(W, H, caption, th, capCenterY) {
     ctx.font = font(titleSize, 'bold');
     ctx.fillStyle = th.labelColor;
     ctx.fillText(caption.title, cx, y);
-    y += titleSize * 0.62 + subSize * 1.15;
+    y += fullSize * 0.62 + subSize * 1.15;
   }
   if (caption.sub) {
     ctx.font = font(subSize, 'regular');
