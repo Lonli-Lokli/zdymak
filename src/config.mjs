@@ -238,6 +238,7 @@ export async function loadConfig(configPath) {
     reel,
     scenes,
     devices,
+    sourceLocale,
     captions: raw.captions ? loadCaptions(raw.captions, baseDir) : undefined,
     sourceLocale, // the base set's language: `screenshots --locale` accepts it as "the base set only"
     music,

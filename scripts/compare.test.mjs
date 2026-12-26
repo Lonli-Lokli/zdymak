@@ -13,6 +13,9 @@ import {
 import { decide, writeReview } from '../src/review.mjs';
 import { measurePairs } from '../src/noise.mjs';
 import { pixelsOf } from '../src/checker.mjs';
+import { registerFonts } from '../src/fonts.mjs';
+
+registerFonts(); // what the CLI does first: a Linux host's default font may draw no letters at all, and the title is the point
 
 const W = 320;
 const H = 480;
@@ -26,7 +29,7 @@ function screen(file, { rtl = false, text = 'Daily puzzle', panel = '#2a6f97', g
   g.fillStyle = ground; g.fillRect(0, 0, W, H);
   g.fillStyle = panel; g.fillRect(rtl ? W - 140 : 20, 120, 120, 200);
   g.fillStyle = '#c1121f'; g.fillRect(100 + button, 380, 120, 48);
-  g.fillStyle = '#111'; g.font = '24px sans-serif'; g.fillText(text, rtl ? 120 : 36, 52);
+  g.fillStyle = '#111'; g.font = '24px Brand'; g.fillText(text, rtl ? 120 : 36, 52);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, rgbPngBuffer(c));
   return file;

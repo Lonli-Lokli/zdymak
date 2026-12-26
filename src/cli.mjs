@@ -12,6 +12,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { registerFonts } from './fonts.mjs';
+import { setCaptionLocale } from './canvas.mjs';
 import { loadConfig, musicForTarget } from './config.mjs';
 import { buildVideo } from './video.mjs';
 import { buildReel } from './reel.mjs';
@@ -52,6 +53,7 @@ const DEFAULT_CONFIG = 'zdymak.config.mjs';
 async function open(flags) {
   const cfg = await loadConfig(flags.config || DEFAULT_CONFIG);
   registerFonts(cfg.brand.fontPaths);
+  setCaptionLocale(cfg.sourceLocale);
   const outDir = flags.out ? path.resolve(flags.out) : cfg.out;
   // --clean wipes the output folder first, so a run can't leave stale assets from a removed target/scene
   // behind (every screenshot/video in the folder is then freshly produced by THIS run).
@@ -186,6 +188,7 @@ async function cmdReel(flags) {
 async function buildLocalizedScreenshots({ cfg, outDir, flags }) {
   for (const locale of localesFor(cfg, flags)) {
     const table = cfg.captions[locale];
+    setCaptionLocale(locale);
     console.log(`zdymak • ${locale} screenshots`);
     const fellBack = new Set();
     for (const device of cfg.devices) {
@@ -212,6 +215,7 @@ async function buildLocalizedScreenshots({ cfg, outDir, flags }) {
       console.log(`    ↳ ${fellBack.size} scene(s) kept the base caption (no ${locale} translation): ${[...fellBack].join(', ')}`);
     }
   }
+  setCaptionLocale(cfg.sourceLocale);
 }
 
 async function cmdScreenshots(flags) {

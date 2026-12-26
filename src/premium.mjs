@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { loadCapture } from './statusbar.mjs';
-import { font, hexA, hexRgb, springSeries, roundRectPath, fillVerticalGradient, radialGlow, wrapLines } from './canvas.mjs';
+import { font, hexA, hexRgb, springSeries, roundRectPath, fillVerticalGradient, radialGlow, wrapLines, fitTitle, TITLE_WIDTH } from './canvas.mjs';
 import { spawnEncoder } from './encode.mjs';
 import { frameFor, screenAspectFor } from './frames.mjs';
 import { drawFoldedDuo } from './fold3d.mjs';
@@ -135,7 +135,8 @@ export function drawLabel(ctx, W, H, caption, th, alpha) {
 
   // Scale type to the SHORTER edge so landscape (Mac) doesn't get huge text, and anchor high enough that
   // the pill + subtitle never clip the bottom on wide aspects.
-  const titleSize = Math.round(Math.min(W, H * 0.9) * (th.headlineScale ?? 0.062)); // bolder headline (top listings go big)
+  const fullSize = Math.round(Math.min(W, H * 0.9) * (th.headlineScale ?? 0.062)); // bolder headline (top listings go big)
+  const titleSize = caption.title ? fitTitle(ctx, caption.title, fullSize, W * TITLE_WIDTH, th.label ? 1.4 : 0) : fullSize;
   const subSize = Math.round(Math.min(W, H * 0.9) * 0.033);
   const cx = W / 2;
   // Bottom by default (anchored higher on wide/landscape so the pill clears the app's own bottom UI);
@@ -160,7 +161,7 @@ export function drawLabel(ctx, W, H, caption, th, alpha) {
     ctx.font = font(titleSize, 'bold');
     ctx.fillStyle = th.labelColor;
     ctx.fillText(caption.title, cx, y);
-    y += titleSize * 0.9 + subSize * 1.2;
+    y += fullSize * 0.9 + subSize * 1.2; // the subtitle stands where it does under a headline of full size
   }
 
   if (caption.sub) {

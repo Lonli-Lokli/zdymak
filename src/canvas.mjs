@@ -3,11 +3,31 @@
 // System fonts (macOS) covering scripts the Brand face lacks — CJK, Arabic, Hebrew, Devanagari,
 // Bengali — so LOCALIZED captions render real glyphs instead of tofu (▯▯). Latin/Cyrillic still come
 // from Brand (listed first). Missing families are silently skipped, so this is safe on any OS.
-// (ja & zh share Han codepoints; the order favours ja kana+kanji, then simplified-zh from PingFang.)
-export const SCRIPT_FALLBACK =
-  '"Hiragino Sans", "PingFang SC", "Apple SD Gothic Neo", "Geeza Pro", "Arial Hebrew", "Kohinoor Devanagari", "Kohinoor Bangla"';
+// Japanese and Chinese share Han codepoints, and a Japanese font lacks many simplified characters (an empty box), so
+// the order of the Han fonts follows the caption's language. A Mac may have no PingFang; Hiragino Sans GB is always
+// there. Bangla Sangam MN has a true bold; Kohinoor Bangla's, made up by the renderer, leaves letters hollow.
+const HAN = {
+  ja: ['Hiragino Sans', 'PingFang SC', 'Hiragino Sans GB'],
+  hans: ['PingFang SC', 'Hiragino Sans GB', 'Hiragino Sans'],
+  hant: ['PingFang TC', 'PingFang SC', 'Hiragino Sans GB', 'Hiragino Sans'],
+};
+const OTHER_SCRIPTS = ['Apple SD Gothic Neo', 'Geeza Pro', 'Arial Hebrew', 'Kohinoor Devanagari', 'Bangla Sangam MN', 'Kohinoor Bangla'];
 
-export const font = (sizePx, weight = 'bold') => `${weight} ${sizePx}px Brand, ${SCRIPT_FALLBACK}`;
+let captionLocale = null;
+
+/** The language the captions drawn from now on are in (`zh`, `zh-Hant`, `ja`…); null when it is not known. */
+export function setCaptionLocale(locale) {
+  captionLocale = locale ?? null;
+}
+
+/** The system fonts behind Brand, as a CSS family list, in the order the caption's language needs. */
+export function scriptFallback() {
+  const tag = String(captionLocale ?? '');
+  const han = !/^zh\b/i.test(tag) ? HAN.ja : /hant|tw|hk|mo/i.test(tag) ? HAN.hant : HAN.hans;
+  return [...han, ...OTHER_SCRIPTS].map((family) => `"${family}"`).join(', ');
+}
+
+export const font = (sizePx, weight = 'bold') => `${weight} ${sizePx}px Brand, ${scriptFallback()}`;
 
 /** #rrggbb + alpha → rgba() string. */
 export function hexA(hex, a) {
@@ -69,21 +89,62 @@ export function radialGlow(ctx, cx, cy, radius, color, alpha) {
 
 /** Word-wrap `text` to `maxWidth` at the current font; returns line array. */
 export function wrapLines(ctx, text, maxWidth) {
-  const words = String(text).split(/\s+/);
+  const fits = (s) => ctx.measureText(s).width <= maxWidth;
   const lines = [];
   let line = '';
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) {
+  const add = (piece, joiner) => {
+    const test = line ? `${line}${joiner}${piece}` : piece;
+    if (line && !fits(test)) {
       lines.push(line);
-      line = w;
+      line = piece;
     } else {
       line = test;
     }
+  };
+  for (const word of String(text).split(/\s+/)) {
+    if (!UNSPACED.test(word)) {
+      add(word, ' ');
+      continue;
+    }
+    // Written without spaces: a line ends after a clause where it can, else between words.
+    clauses(word).forEach((clause, i) => {
+      const parts = fits(clause) ? [clause] : unspacedWords(clause);
+      parts.forEach((part, j) => add(part, i + j === 0 ? ' ' : ''));
+    });
   }
   if (line) lines.push(line);
   return lines;
 }
+
+// Kana and Han, the scripts written without spaces between words (Korean has them).
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff]/;
+const CLOSING = /^[、。，．！？：；）」』】》…ーぁぃぅぇぉっゃゅょァィゥェォッャュョ]/;
+const OPENING = /[（「『【《]$/;
+
+const clauses = (s) => s.match(/[^、。，！？；]*[、。，！？；]+[）」』】》]*|[^、。，！？；]+$/g) ?? [s];
+
+/** The words of a run with no spaces, a closing mark kept with the word before it and an opening one with the next. */
+function unspacedWords(s) {
+  const out = [];
+  for (const { segment } of new Intl.Segmenter(captionLocale ?? 'ja', { granularity: 'word' }).segment(s)) {
+    if (out.length && (CLOSING.test(segment) || OPENING.test(out.at(-1)))) out[out.length - 1] += segment;
+    else out.push(segment);
+  }
+  return out;
+}
+
+/**
+ * The size at which a one-line bold headline fits `maxWidth`: `size` where it does already, else smaller. `padding` is
+ * what stands beside the words and shrinks with them (a pill's two ends), as a multiple of the size.
+ */
+export function fitTitle(ctx, text, size, maxWidth, padding = 0) {
+  ctx.font = font(size, 'bold');
+  const width = ctx.measureText(text).width + padding * size;
+  return width <= maxWidth ? size : Math.floor((size * maxWidth) / width);
+}
+
+/** How much of the picture's width a one-line headline may take. */
+export const TITLE_WIDTH = 0.92;
 
 /** Typeset a centred caption block (bold title + optional lighter subtitle). Returns height drawn. */
 export function drawCaption(ctx, { title, subtitle, centerX, top, maxWidth, titleSize, subSize, titleColor, subColor }) {
