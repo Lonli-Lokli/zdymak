@@ -238,6 +238,7 @@ export async function loadConfig(configPath) {
     reel,
     scenes,
     devices,
+    sourceLocale,
     captions: raw.captions ? loadCaptions(raw.captions, baseDir) : undefined,
     music,
     // `?? ` not `?.length ?` — an explicit `targets: []` means "no top-level videos" (a devices-only

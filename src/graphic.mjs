@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
-import { font, SCRIPT_FALLBACK, hexA, roundRectPath, fillVerticalGradient, radialGlow, wrapLines } from './canvas.mjs';
+import { font, scriptFallback, hexA, roundRectPath, fillVerticalGradient, radialGlow, wrapLines } from './canvas.mjs';
 import { frameFor, drawAndroidPhoneFrame, screenAspectFor } from './frames.mjs';
 import { rgbPngBuffer } from './png.mjs';
 
@@ -379,7 +379,7 @@ function faceFrom(file, fallback) {
   const family = registered.get(p);
   // The brand face and the script fallbacks behind it, so a glyph the file lacks (a Japanese tagline in a
   // Latin face) is drawn from the system rather than as an empty box.
-  return (px) => `${px}px "${family}", Brand, ${SCRIPT_FALLBACK}`;
+  return (px) => `${px}px "${family}", Brand, ${scriptFallback()}`;
 }
 
 /**

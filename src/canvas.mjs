@@ -3,11 +3,31 @@
 // System fonts (macOS) covering scripts the Brand face lacks — CJK, Arabic, Hebrew, Devanagari,
 // Bengali — so LOCALIZED captions render real glyphs instead of tofu (▯▯). Latin/Cyrillic still come
 // from Brand (listed first). Missing families are silently skipped, so this is safe on any OS.
-// (ja & zh share Han codepoints; the order favours ja kana+kanji, then simplified-zh from PingFang.)
-export const SCRIPT_FALLBACK =
-  '"Hiragino Sans", "PingFang SC", "Apple SD Gothic Neo", "Geeza Pro", "Arial Hebrew", "Kohinoor Devanagari", "Kohinoor Bangla"';
+// Japanese and Chinese share Han codepoints, and a Japanese font lacks many simplified characters (an empty box), so
+// the order of the Han fonts follows the caption's language. A Mac may have no PingFang; Hiragino Sans GB is always
+// there. Bangla Sangam MN has a true bold; Kohinoor Bangla's, made up by the renderer, leaves letters hollow.
+const HAN = {
+  ja: ['Hiragino Sans', 'PingFang SC', 'Hiragino Sans GB'],
+  hans: ['PingFang SC', 'Hiragino Sans GB', 'Hiragino Sans'],
+  hant: ['PingFang TC', 'PingFang SC', 'Hiragino Sans GB', 'Hiragino Sans'],
+};
+const OTHER_SCRIPTS = ['Apple SD Gothic Neo', 'Geeza Pro', 'Arial Hebrew', 'Kohinoor Devanagari', 'Bangla Sangam MN', 'Kohinoor Bangla'];
 
-export const font = (sizePx, weight = 'bold') => `${weight} ${sizePx}px Brand, ${SCRIPT_FALLBACK}`;
+let captionLocale = null;
+
+/** The language the captions drawn from now on are in (`zh`, `zh-Hant`, `ja`…); null when it is not known. */
+export function setCaptionLocale(locale) {
+  captionLocale = locale ?? null;
+}
+
+/** The system fonts behind Brand, as a CSS family list, in the order the caption's language needs. */
+export function scriptFallback() {
+  const tag = String(captionLocale ?? '');
+  const han = !/^zh\b/i.test(tag) ? HAN.ja : /hant|tw|hk|mo/i.test(tag) ? HAN.hant : HAN.hans;
+  return [...han, ...OTHER_SCRIPTS].map((family) => `"${family}"`).join(', ');
+}
+
+export const font = (sizePx, weight = 'bold') => `${weight} ${sizePx}px Brand, ${scriptFallback()}`;
 
 /** #rrggbb + alpha → rgba() string. */
 export function hexA(hex, a) {
