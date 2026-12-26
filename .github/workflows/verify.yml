@@ -22,6 +22,10 @@ jobs:
 
       - run: npm ci
 
+      # The reel tests encode with it and skip themselves without it, as they do in the publish job.
+      - name: ffmpeg for the reel tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Fonts the canvas can find
         run: |
           fc-list : family file | sort | head -40 || true

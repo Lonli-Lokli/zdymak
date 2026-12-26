@@ -15,6 +15,8 @@ const run = (cmd, args) => {
   return r.stdout + r.stderr;
 };
 
+const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' }).status === 0;
+
 /** The frames of [file] that are a new picture: a copy, encoded again, differs from its original by under 0.1. */
 function distinct(file) {
   const log = run('ffmpeg', ['-v', 'error', '-i', file, '-an', '-vf',
@@ -23,7 +25,7 @@ function distinct(file) {
 }
 
 for (const fps of [30, 60]) {
-  test(`a ${fps} fps clip keeps every frame in a ${fps} fps reel`, async () => {
+  test(`a ${fps} fps clip keeps every frame in a ${fps} fps reel`, { skip: !hasFfmpeg && 'no ffmpeg' }, async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-rate-'));
     try {
       const clip = path.join(dir, 'clip.mp4');
